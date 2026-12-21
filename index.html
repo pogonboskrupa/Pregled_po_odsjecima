@@ -3882,12 +3882,12 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
     </div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
     <table class="izv-tbl">
-      <thead><tr><th></th>${IZV_DC.map(d=>`<th>${d}</th>`).join('')}<th>Ukupno</th></tr></thead>
+      <thead><tr><th style="min-width:120px">Zapreminski prirast</th>${IZV_DC.map(d=>`<th>${d}</th>`).join('')}<th>Ukupno</th></tr></thead>
       <tbody>
-      <tr class="izv-total">
-        <td style="font-weight:600">${povrsina?`m³/god (${o.povrsina.toFixed(2)} ha)`:'m³/ha/god'}</td>
+      <tr>
+        <td style="font-weight:700">${povrsina?`m³/god (${o.povrsina.toFixed(2)} ha)`:'m³/ha/god'}</td>
         ${(povrsina?prDcOdsjek:pr.dc).map(d=>`<td style="color:${d>0?'var(--accent)':'var(--text-muted)'}">${d>0?d.toFixed(2):'·'}</td>`).join('')}
-        <td style="color:var(--accent)">${(povrsina?prM3Odsjek:pr.m3ha).toFixed(2)}</td>
+        <td style="font-weight:700;color:var(--accent)">${(povrsina?prM3Odsjek:pr.m3ha).toFixed(2)}</td>
       </tr>
       </tbody>
     </table>
