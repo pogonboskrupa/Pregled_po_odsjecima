@@ -578,6 +578,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
 .dash-tbl td{padding:6px 9px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .dash-tbl td:first-child{text-align:left;font-weight:700;}
 .dash-tbl tbody tr:hover{background:var(--accent-pale);cursor:pointer;}
+.dash-sub{display:block;font-size:0.6rem;font-weight:400;color:var(--text-muted);white-space:nowrap;}
 .dash-tbl tr.dash-total td{font-weight:800;border-top:2px solid var(--border-strong);background:var(--surface2);}
 .minibar{display:inline-block;height:8px;border-radius:2px;vertical-align:middle;margin-left:6px;}
 @media (max-width:760px){.dash-grid{grid-template-columns:1fr;}}
@@ -3824,9 +3825,9 @@ function dashComputeStats(){
   const byGj={};
   ODSJECI.forEach(o=>{
     let s=byGj[o.gj];
-    if(!s){s=byGj[o.gj]={gj:o.gj,gj_br:o.gj_br,odsjeci:0,ha:0,m3:0,cet_m3:0,lis_m3:0,withZaliha:0};}
+    if(!s){s=byGj[o.gj]={gj:o.gj,gj_br:o.gj_br,odsjeci:0,ha:0,m3:0,cet_m3:0,lis_m3:0,withZaliha:0,bez:0,bezHa:0};}
     s.odsjeci++; s.ha+=o.povrsina; s.m3+=o.ukupno_m3;
-    if(o.ukupno_m3ha>0) s.withZaliha++;
+    if(o.ukupno_m3ha>0) s.withZaliha++; else {s.bez++; s.bezHa+=o.povrsina;}
     const vrste=VRSTE_BY_KEY[gk(o)]||[];
     vrste.forEach(v=>{ if(v.grupa==='Četinari') s.cet_m3+=(v.m3||0); else s.lis_m3+=(v.m3||0); });
   });
@@ -3841,8 +3842,8 @@ function dashComputeStats(){
   const list=GJ_ORDER.filter(g=>byGj[g]).map(g=>byGj[g]);
   // ostale GJ koje nisu u redoslijedu (sigurnosno)
   Object.keys(byGj).forEach(g=>{ if(!GJ_ORDER.includes(g)) list.push(byGj[g]); });
-  const tot={odsjeci:0,ha:0,m3:0,cet_m3:0,lis_m3:0,prirast_m3:0,withZaliha:0};
-  list.forEach(s=>{['odsjeci','ha','m3','cet_m3','lis_m3','prirast_m3','withZaliha'].forEach(k=>tot[k]+=s[k]);});
+  const tot={odsjeci:0,ha:0,m3:0,cet_m3:0,lis_m3:0,prirast_m3:0,withZaliha:0,bez:0,bezHa:0};
+  list.forEach(s=>{['odsjeci','ha','m3','cet_m3','lis_m3','prirast_m3','withZaliha','bez','bezHa'].forEach(k=>tot[k]+=s[k]);});
   tot.m3ha=tot.ha>0?tot.m3/tot.ha:0;
   return {list,tot};
 }
@@ -3904,7 +3905,7 @@ function renderPregled(){
     <div class="kpi-card"><div class="kpi-val">${fmt0(tot.m3/1000)}<span class="kpi-unit">hilj. m³</span></div><div class="kpi-lbl">Ukupna drvna zaliha</div><div class="kpi-sub">${fmt0(tot.m3)} m³</div></div>
     <div class="kpi-card blue"><div class="kpi-val">${fmt1(tot.m3ha)}<span class="kpi-unit">m³/ha</span></div><div class="kpi-lbl">Prosječna zaliha</div><div class="kpi-sub">ponderisano po površini</div></div>
     <div class="kpi-card alt"><div class="kpi-val">${fmt0(tot.prirast_m3)}<span class="kpi-unit">m³/god</span></div><div class="kpi-lbl">Ukupni zapreminski prirast</div><div class="kpi-sub">zbroj po gazdinskim klasama</div></div>
-    <div class="kpi-card gray"><div class="kpi-val">${fmt0(tot.ha)}<span class="kpi-unit">ha</span></div><div class="kpi-lbl">Ukupna površina</div><div class="kpi-sub">${list.length} GJ · ${fmt0(tot.odsjeci)} odsjeka</div></div>
+    <div class="kpi-card gray"><div class="kpi-val">${fmt0(tot.ha)}<span class="kpi-unit">ha</span></div><div class="kpi-lbl">Ukupna površina</div><div class="kpi-sub">${list.length} GJ · ${fmt0(tot.odsjeci)} odsjeka · od toga ${fmt0(tot.bezHa)} ha bez zalihe</div></div>
   </div>`;
 
   // ── Donut omjer Č/L ──
@@ -3946,8 +3947,8 @@ function renderPregled(){
     const barW=(s.m3ha/maxM3ha*60).toFixed(0);
     tblRows+=`<tr onclick="dashGoToGj('${s.gj.replace(/'/g,"\\'")}')">
       <td>${s.gj}</td>
-      <td>${s.odsjeci}</td>
-      <td>${fmt1(s.ha)}</td>
+      <td>${s.odsjeci}<span class="dash-sub">${s.bez} bez zalihe</span></td>
+      <td>${fmt1(s.ha)}<span class="dash-sub">${fmt0(s.bezHa)} ha bez zalihe</span></td>
       <td>${fmt0(s.m3)}</td>
       <td style="color:${m3c(s.m3ha)};font-weight:700">${fmt1(s.m3ha)}<span class="minibar" style="width:${barW}px;background:${m3c(s.m3ha)}"></span></td>
       <td>${s.prirast_m3>0?fmt0(s.prirast_m3):'—'}</td>
@@ -3957,7 +3958,7 @@ function renderPregled(){
   });
   const cpTot=totCL>0?tot.cet_m3/totCL*100:0;
   tblRows+=`<tr class="dash-total">
-    <td>UKUPNO</td><td>${fmt0(tot.odsjeci)}</td><td>${fmt1(tot.ha)}</td><td>${fmt0(tot.m3)}</td>
+    <td>UKUPNO</td><td>${fmt0(tot.odsjeci)}<span class="dash-sub">${fmt0(tot.bez)} bez zalihe</span></td><td>${fmt1(tot.ha)}<span class="dash-sub">${fmt0(tot.bezHa)} ha bez zalihe</span></td><td>${fmt0(tot.m3)}</td>
     <td style="color:${m3c(tot.m3ha)}">${fmt1(tot.m3ha)}</td><td>${fmt0(tot.prirast_m3)}</td>
     <td style="color:#2c5f2e">${cpTot.toFixed(0)}%</td><td style="color:#8b5e0a">${(100-cpTot).toFixed(0)}%</td>
   </tr>`;
