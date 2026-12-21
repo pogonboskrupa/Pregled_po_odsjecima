@@ -313,6 +313,11 @@ td.code{font-family:'Courier New',monospace;font-size:0.74rem;}
   .sj-cards{flex-wrap:wrap;}
   .gantt-wrap{overflow:visible;padding:0;}
   .gantt-table td,.gantt-table th{font-size:8px;padding:3px 4px;}
+  .izv-card,.izv-card *,.izv-odjel-hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .izv-card{break-inside:avoid;}
+  thead{display:table-header-group;}
+  tr{break-inside:avoid;}
+  #izv-report{overflow:visible!important;height:auto!important;padding:0!important;}
   .print-header{display:flex!important;align-items:center;justify-content:space-between;padding:6px 0 10px;border-bottom:2px solid #2c5f2e;margin-bottom:10px;}
   .print-header h2{font-size:14px;color:#2c5f2e;}
   .print-header span{font-size:9px;color:#666;}
@@ -420,6 +425,19 @@ td.code{font-family:'Courier New',monospace;font-size:0.74rem;}
 .plt-tab:last-child{border-right:none;}
 .plt-tab.active{background:var(--accent);color:#fff;}
 .modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+.po-label{font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin:14px 0 6px;}
+.po-label:first-child{margin-top:0;}
+.po-seg{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+.po-seg label{flex:1;cursor:pointer;}
+.po-seg input{position:absolute;opacity:0;pointer-events:none;}
+.po-seg span{display:block;padding:7px 10px;text-align:center;font-size:0.76rem;font-weight:700;color:var(--text-muted);background:var(--surface2);border-right:1px solid var(--border);}
+.po-seg label:last-child span{border-right:none;}
+.po-seg input:checked+span{background:var(--accent);color:#fff;}
+.po-seg input:focus-visible+span{outline:2px solid var(--accent-light);outline-offset:-2px;}
+.po-checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;}
+.po-checks label{font-size:0.8rem;color:var(--text);display:flex;align-items:center;gap:7px;cursor:pointer;}
+.po-checks input{width:16px;height:16px;flex:none;padding:0;margin:0;accent-color:var(--accent);box-shadow:none;}
+.po-checks label{text-align:left;}
 .modal-note{font-size:0.72rem;color:var(--text-muted);margin-top:12px;padding:8px 10px;background:var(--surface2);border-radius:3px;border-left:3px solid var(--accent-mid);}
 /* ── SJEKORED ODJEL DETAIL ── */
 .sj-card{cursor:pointer;}
@@ -522,6 +540,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
 .izv-tbl th:first-child,.izv-tbl td:first-child{text-align:left;}
 .izv-tbl tbody tr:hover{background:rgba(255,255,255,0.03);}
 .izv-tbl tbody tr.izv-total{font-weight:800;border-top:2px solid var(--accent-mid);background:var(--accent-pale);}
+.izv-tbl tbody tr.izv-total.izv-sub{font-weight:700;border-top:1px solid var(--accent-mid);background:#f4f8f4;}
 /* ── DASHBOARD ── */
 .dash-section-title{font-family:var(--serif);font-size:1rem;font-weight:600;color:var(--accent);margin:22px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--accent-mid);display:flex;align-items:center;gap:8px;}
 .dash-section-title:first-child{margin-top:0;}
@@ -601,6 +620,46 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
       <button class="sjd-close" onclick="sjYearDetailClose()">✕</button>
     </div>
     <div class="sjd-body" id="sjy-body"></div>
+  </div>
+</div>
+
+<!-- PRINT OPTIONS MODAL -->
+<div class="modal-overlay" id="print-modal" style="display:none" onclick="if(event.target===this)closePrintOpts()">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <div class="modal-head-icon">🖨</div>
+      <div class="modal-head-title">Postavke ispisa izvještaja</div>
+    </div>
+    <div class="modal-body">
+      <div class="po-label">Orijentacija</div>
+      <div class="po-seg" id="po-orient">
+        <label><input type="radio" name="po-orient" value="portrait" checked><span>▯ Portret</span></label>
+        <label><input type="radio" name="po-orient" value="landscape"><span>▭ Pejzaž</span></label>
+      </div>
+      <div class="po-label">Veličina slova</div>
+      <div class="po-seg" id="po-size">
+        <label><input type="radio" name="po-size" value="normal" checked><span>Normalna</span></label>
+        <label><input type="radio" name="po-size" value="small"><span>Sitna (više po stranici)</span></label>
+      </div>
+      <div class="po-label">Šta štampati</div>
+      <div class="po-checks">
+        <label><input type="checkbox" id="po-sazetak" checked> Sažetak</label>
+        <label><input type="checkbox" id="po-zaliha" checked> Drvna zaliha</label>
+        <label><input type="checkbox" id="po-prirast" checked> Zapreminski prirast</label>
+        <label><input type="checkbox" id="po-proj" checked> Zaliha u godini projekcije</label>
+        <label><input type="checkbox" id="po-stabla" checked> Broj stabala</label>
+      </div>
+      <div class="po-label">Raspored</div>
+      <div class="po-checks">
+        <label><input type="checkbox" id="po-odjel-page"> Svaki odjel na novoj stranici</label>
+        <label><input type="checkbox" id="po-card-page"> Svaki odsjek na novoj stranici</label>
+      </div>
+      <div class="modal-note">Boje i zaglavlja tabela štampaju se kao na ekranu. Ako preglednik izostavlja boje, uključi <strong>„Pozadinska grafika“</strong> u dijalogu štampanja.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePrintOpts()">Odustani</button>
+      <button class="btn" onclick="doPrintIzvjestaj()" style="background:var(--accent)">🖨 Štampaj / PDF</button>
+    </div>
   </div>
 </div>
 
@@ -4000,7 +4059,7 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
           if(!iHasGroups||arr.length===0)return'';
           const gDc=IZV_DC.map((_,i)=>arr.reduce((s,v)=>s+(v.dc[i]||0),0));
           const gM3ha=arr.reduce((s,v)=>s+v.m3ha,0);
-          return `<tr class="izv-total" style="background:rgba(255,255,255,0.04)">
+          return `<tr class="izv-total izv-sub">
             <td colspan="4" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em">${label} (${arr.length})</td>
             ${gDc.map(d=>`<td>${d>0?(d*mult).toFixed(2):'·'}</td>`).join('')}
             <td>${gM3ha>0?(gM3ha*mult).toFixed(2):'—'}</td>
@@ -4043,7 +4102,7 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
       if(!prHasGroups||arr.length===0)return'';
       const dcs=IZV_DC.map((_,k)=>arr.reduce((t,v)=>t+v.dc[k],0)*mult);
       const tot=arr.reduce((t,v)=>t+v.m3ha,0)*mult;
-      return `<tr class="izv-total">
+      return `<tr class="izv-total izv-sub">
         <td colspan="2" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em">${label} (${arr.length})</td>
         ${dcs.map(d=>`<td>${d>0?d.toFixed(2):'·'}</td>`).join('')}
         <td>${tot>0?tot.toFixed(2):'—'}</td>
@@ -4158,7 +4217,7 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
           if(!pHasGroups||arr.length===0)return'';
           const gDc=IZV_DC.map((_,i)=>arr.reduce((s,v)=>s+vProjDc(v)[i],0));
           const gM3ha=arr.reduce((s,v)=>s+vProjM3ha(v),0);
-          return `<tr class="izv-total" style="background:rgba(255,255,255,0.04)">
+          return `<tr class="izv-total izv-sub">
             <td colspan="4" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em">${label} (${arr.length})</td>
             ${gDc.map(d=>`<td>${d>0?(d*mult).toFixed(2):'·'}</td>`).join('')}
             <td>${gM3ha>0?(gM3ha*mult).toFixed(2):'—'}</td>
@@ -4218,62 +4277,113 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
 function printIzvjestaj(){
   const report=document.getElementById('izv-report');
   if(!report.innerHTML.trim()){alert('Generiši izvještaj pa tek onda printaj.');return;}
+  // projekcija je opcija samo ako je izvještaj generisan sa godinom projekcije
+  const hasProj=!!report.querySelector('.izv-section-proj');
+  const proj=document.getElementById('po-proj');
+  proj.disabled=!hasProj;
+  proj.parentElement.style.opacity=hasProj?'':'0.45';
+  proj.parentElement.title=hasProj?'':'Izvještaj je generisan bez godine projekcije';
+  try{
+    const saved=JSON.parse(localStorage.getItem('izvPrintOpts')||'null');
+    if(saved){
+      document.querySelector(`input[name=po-orient][value=${saved.orient}]`)&&(document.querySelector(`input[name=po-orient][value=${saved.orient}]`).checked=true);
+      document.querySelector(`input[name=po-size][value=${saved.size}]`)&&(document.querySelector(`input[name=po-size][value=${saved.size}]`).checked=true);
+      ['sazetak','zaliha','prirast','proj','stabla','odjel-page','card-page'].forEach(k=>{
+        const el=document.getElementById('po-'+k);if(el&&k in saved.checks)el.checked=saved.checks[k];
+      });
+    }
+  }catch(e){}
+  document.getElementById('print-modal').style.display='flex';
+}
+function closePrintOpts(){document.getElementById('print-modal').style.display='none';}
+
+function doPrintIzvjestaj(){
+  const report=document.getElementById('izv-report');
+  const orient=document.querySelector('input[name=po-orient]:checked').value;
+  const size=document.querySelector('input[name=po-size]:checked').value;
+  const chk=k=>document.getElementById('po-'+k).checked&&!document.getElementById('po-'+k).disabled;
+  try{
+    const checks={};
+    ['sazetak','zaliha','prirast','proj','stabla','odjel-page','card-page'].forEach(k=>{checks[k]=document.getElementById('po-'+k).checked;});
+    localStorage.setItem('izvPrintOpts',JSON.stringify({orient,size,checks}));
+  }catch(e){}
+
   const gjVal=document.getElementById('izv-gj').value;
   const odVal=document.getElementById('izv-od').value.trim();
   const scopeLabel=odVal?('Odjel '+odjelLabel(odVal)):'Cijela gospodarska jedinica';
   const subTitle=odVal?'Izvještaj po odjelu':'Izvještaj po gospodarskoj jedinici';
+  const modeLabel=izvActiveSub==='povrsina'?'Prikaz: po površini odsjeka (m³)':'Prikaz: po hektaru (m³/ha)';
   const datum=new Date().toLocaleDateString('bs-BA');
 
+  // ── filtriranje sadržaja prema izboru ──
+  const work=document.createElement('div');
+  work.innerHTML=report.innerHTML;
+  const secMap=[[/^Drvna zaliha/i,'zaliha'],[/^Zapreminski prirast/i,'prirast'],[/^Zaliha u/i,'proj'],[/^Broj stabala/i,'stabla']];
+  work.querySelectorAll('.izv-card').forEach(card=>{
+    const isSummary=!card.querySelector('.izv-gk-badge');
+    if(isSummary){ if(!chk('sazetak'))card.remove(); return; }
+    card.querySelectorAll('.izv-section').forEach(sec=>{
+      const t=((sec.querySelector('.izv-section-title')||{}).textContent||'').trim();
+      const hit=secMap.find(m=>m[0].test(t));
+      if(hit&&!chk(hit[1]))sec.remove();
+    });
+    // kartica bez ijedne sekcije ostaje samo kao zaglavlje — zadrži (identifikuje odsjek)
+  });
+  work.querySelectorAll('.izv-odjel-hdr').forEach((h,i)=>{ if(i>0&&chk('odjel-page'))h.classList.add('po-break'); });
+  if(chk('card-page'))work.querySelectorAll('.izv-card').forEach((c,i)=>{ if(i>0)c.classList.add('po-break'); });
+  // ukloni skrolabilne omotače da tabela ne ostane odsječena
+  work.querySelectorAll('[style*="overflow-x"]').forEach(el=>{el.style.overflow='visible';});
+
+  const appCss=[...document.querySelectorAll('style')].map(st=>st.textContent).join('\n');
+  const fs=size==='small'?8.5:10;
   const win=window.open('','_blank','width=960,height=760');
   if(!win){alert('Preglednik blokira iskočne prozore. Dozvoli ih za ovaj sajt i pokušaj ponovo.');return;}
+  closePrintOpts();
   win.document.write(`<!DOCTYPE html><html lang="bs"><head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Izvještaj – GJ ${gjVal} – ${scopeLabel}</title>
+  <style>${appCss}</style>
   <style>
-    *{box-sizing:border-box;margin:0;padding:0;}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#111;background:#fff;padding:14mm 16mm 14mm;}
-    .print-head{border-bottom:2px solid #222;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;}
-    .print-head-left .co{font-size:9px;color:#555;margin-bottom:3px;}
-    .print-head-left h1{font-size:15px;margin-bottom:2px;}
-    .print-head-left h2{font-size:11px;font-weight:400;color:#444;}
-    .print-head-right{font-size:9px;color:#666;text-align:right;}
-    .izv-odjel-hdr{font-size:12px;font-weight:800;padding:8px 0 6px;margin-bottom:10px;border-bottom:2px solid #333;}
-    .izv-card{border:1px solid #bbb;border-radius:4px;margin-bottom:12px;break-inside:avoid;overflow:hidden;}
-    .izv-card-hdr{padding:7px 11px;background:#f2f2f2;border-bottom:1px solid #ccc;}
-    .izv-odsjek-num{font-size:12px;font-weight:800;margin-right:10px;}
-    .izv-gk-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:800;color:#fff!important;padding:2px 8px;border-radius:3px;margin-right:8px;}
-    .izv-section{padding:7px 11px;border-top:1px solid #e0e0e0;}
-    .izv-section-proj{background:#f4f4f4;border-top:1px solid #999;border-left:3px solid #333;}
-    .izv-section-title{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#555;margin-bottom:5px;}
-    .izv-proj-badge{display:inline-block;font-size:6.5px;font-weight:800;letter-spacing:0.06em;color:#fff;background:#333;border-radius:2px;padding:1px 4px;margin-left:5px;}
-    .izv-meta-row{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:5px;font-size:9.5px;color:#444;}
-    .izv-stat b{font-size:10.5px;color:#111;}
-    table{border-collapse:collapse;width:100%;font-size:9px;}
-    th,td{border:1px solid #d0d0d0;padding:3px 5px;text-align:right;white-space:nowrap;}
-    th{background:#2c5f2e;color:#fff;border-color:#2c5f2e;font-weight:700;font-size:8px;text-transform:uppercase;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    th:first-child,td:first-child{text-align:left;}
-    tr.izv-total{font-weight:800;border-top:2px solid #9bbf9b;background:#e8f0e8;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    .no-zaliha{color:#888;font-style:italic;font-size:9px;}
-    @page{margin:10mm 14mm;}
-    @media print{.izv-card{break-inside:avoid;}}
+    /* ── ispis: isti izgled kao kartice na ekranu (boje, zaglavlja tabela) ── */
+    *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+    html,body{height:auto!important;overflow:visible!important;display:block!important;background:#fff!important;}
+    body{font-family:var(--sans);font-size:${fs}px;color:#111;padding:0;}
+    @page{size:A4 ${orient};margin:11mm 12mm 13mm;}
+    .print-head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:7px;margin-bottom:12px;border-bottom:3px solid #2c5f2e;}
+    .print-head .co{font-size:${fs-1.5}px;letter-spacing:0.08em;text-transform:uppercase;color:#555;margin-bottom:3px;}
+    .print-head h1{font-family:var(--serif);font-size:${fs+6}px;color:#2c5f2e;margin-bottom:2px;}
+    .print-head h2{font-size:${fs+1}px;font-weight:600;color:#333;}
+    .print-head-right{font-size:${fs-1}px;color:#555;text-align:right;line-height:1.5;}
+    .izv-odjel-hdr{font-size:${fs+2.5}px;margin-top:14px;break-after:avoid;}
+    .izv-card{break-inside:avoid;margin-bottom:10px;box-shadow:none;}
+    .izv-card-hdr{padding:6px 10px;}
+    .izv-section{padding:6px 10px;}
+    .izv-odsjek-num{font-size:${fs+2}px;}
+    .izv-gk-badge{font-size:${fs+1}px;padding:2px 8px;}
+    .izv-stat{font-size:${fs}px;}.izv-stat b{font-size:${fs+1}px;}
+    .izv-section-title{font-size:${fs-2}px;margin-bottom:5px;}
+    .izv-meta-row{margin-bottom:5px;gap:3px 14px;}
+    .izv-tbl{font-size:${fs-1}px;}
+    .izv-tbl th{font-size:${fs-2}px;padding:3px 5px;}
+    .izv-tbl td{padding:2px 5px;}
+    thead{display:table-header-group;}
+    tr{break-inside:avoid;}
+    .po-break{break-before:page;}
+    .print-foot{margin-top:10px;padding-top:5px;border-top:1px solid #ccc;font-size:${fs-1.5}px;color:#777;display:flex;justify-content:space-between;}
   </style>
   </head><body>
   <div class="print-head">
-    <div class="print-head-left">
+    <div>
       <div class="co">ŠPD "Unsko-Sanske Šume" DOO Bosanska Krupa</div>
       <h1>${subTitle}</h1>
       <h2>GJ ${gjVal} &middot; ${scopeLabel}</h2>
     </div>
-    <div class="print-head-right">Datum: ${datum}<br>Elaborat drvne mase</div>
+    <div class="print-head-right">Datum: ${datum}<br>Elaborat drvne mase · stanje ${DOZNAKA_BASE_YEAR}.${izvProjYear?` · projekcija ${izvProjYear}.`:''}<br>${modeLabel}</div>
   </div>
-  ${report.innerHTML}
-  <script>
-  // Strip dark-theme inline colors and replace with print-friendly ones
-  document.querySelectorAll('[style]').forEach(el=>{
-    el.style.color='';
-  });
-  window.addEventListener('load',function(){window.print();});
-  <\/script>
+  ${work.innerHTML}
+  <div class="print-foot"><span>Izvor: elaborat drvne mase (inventura ${DOZNAKA_BASE_YEAR}.)</span><span>${datum}</span></div>
+  <script>window.addEventListener('load',function(){setTimeout(function(){window.print();},250);});<\/script>
   </body></html>`);
   win.document.close();
 }
