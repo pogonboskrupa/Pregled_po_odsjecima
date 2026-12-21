@@ -4094,16 +4094,37 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
     const projM3=projM3ha*o.povrsina;
     const pUnit=povrsina?'m³':'m³/ha';
 
-    // Prirast je dostupan samo na nivou GK (ne po vrsti). Rast po debljinskoj
-    // klasi raspodjeljujemo na vrste srazmjerno njihovom trenutnom učešću u
-    // ukupnoj zalihi odsjeka — zbir po vrstama tačno odgovara ukupnom redu.
-    const pSorted=[...vrste].sort((a,b)=>b.m3ha-a.m3ha);
-    function vShare(v){return o.ukupno_m3ha>0?v.m3ha/o.ukupno_m3ha:0;}
-    function vProjDc(v){const s=vShare(v);return IZV_DC.map((_,i)=>Math.max(0,v.dc[i]+prDc[i]*brojGodina*s));}
-    function vProjM3ha(v){return Math.max(0,v.m3ha+prM3ha*brojGodina*vShare(v));}
+    // Prirast po vrstama (elaborat, GJ x GK) dodajemo zalihi svake vrste. Vrste koje
+    // imaju prirast a nemaju zalihu u odsjeku dobijaju red sa zalihom 0. Ako elaborat
+    // za GK nema prirast po vrstama, rast raspodjeljujemo srazmjerno učešću u zalihi.
+    const prVr=izvPrirastVrste(o.gj_br,o.gazd_klasa);
+    const prVrBy=Object.fromEntries(prVr.map(v=>[v.naziv,v]));
+    const realInc=prVr.length>0;
+    const pAll=vrste.map(v=>({naziv:v.naziv,grupa:v.grupa,omjer:v.omjer,bonitet:v.bonitet,dc:v.dc,m3ha:v.m3ha}));
+    if(realInc){
+      prVr.forEach(iv=>{if(!pAll.some(v=>v.naziv===iv.naziv))pAll.push({naziv:iv.naziv,grupa:iv.grupa,omjer:0,bonitet:null,dc:IZV_DC.map(()=>0),m3ha:0});});
+    }
+    const pSorted=pAll.sort((a,b)=>b.m3ha-a.m3ha);
+    // Vrsta se može pojaviti u više redova (različiti bonitet) — prirast vrste dijelimo među njima srazmjerno zalihi.
+    const pRowsByVrsta={};
+    pAll.forEach(v=>{(pRowsByVrsta[v.naziv]=pRowsByVrsta[v.naziv]||[]).push(v);});
+    function vRowShare(v){
+      const rows=pRowsByVrsta[v.naziv],tot=rows.reduce((t,x)=>t+x.m3ha,0);
+      return tot>0?v.m3ha/tot:1/rows.length;
+    }
+    function vIncDc(v){
+      if(realInc){const iv=prVrBy[v.naziv];const sh=vRowShare(v);return iv?iv.dc.map(d=>d*sh):IZV_DC.map(()=>0);}
+      const sh=o.ukupno_m3ha>0?v.m3ha/o.ukupno_m3ha:0;return prDc.map(d=>d*sh);
+    }
+    function vIncM3ha(v){
+      if(realInc){const iv=prVrBy[v.naziv];return iv?iv.m3ha*vRowShare(v):0;}
+      return o.ukupno_m3ha>0?prM3ha*v.m3ha/o.ukupno_m3ha:0;
+    }
+    function vProjDc(v){const inc=vIncDc(v);return IZV_DC.map((_,i)=>Math.max(0,v.dc[i]+inc[i]*brojGodina));}
+    function vProjM3ha(v){return Math.max(0,v.m3ha+vIncM3ha(v)*brojGodina);}
 
     out+=`<div class="izv-section izv-section-proj">
-    <div class="izv-section-title">Zaliha u ${izvProjYear}. godini<span class="izv-proj-badge">PROCJENA</span> <span style="font-size:0.6rem;font-weight:400;text-transform:none">(zaliha ${DOZNAKA_BASE_YEAR} + prirast &times; ${brojGodina} god.; rast raspodijeljen po vrstama srazmjerno trenutnom učešću)</span></div>
+    <div class="izv-section-title">Zaliha u ${izvProjYear}. godini<span class="izv-proj-badge">PROCJENA</span> <span style="font-size:0.6rem;font-weight:400;text-transform:none">(zaliha ${DOZNAKA_BASE_YEAR} + prirast &times; ${brojGodina} god.${realInc?'; prirast po vrstama iz elaborata':'; rast raspodijeljen po vrstama srazmjerno trenutnom učešću'})</span></div>
     <div class="izv-meta-row">
       <span class="izv-stat"><b>≈ ${projM3ha.toFixed(2)}</b> m³/ha</span>
       <span class="izv-stat" style="color:var(--accent)"><b>≈ ${projM3.toFixed(2)}</b> m³ za ovaj odsjek <span style="color:var(--text-muted);font-weight:400">(&times; ${o.povrsina.toFixed(2)} ha)</span></span>
