@@ -3870,24 +3870,57 @@ function izvBuildCard(o,tipName,tipCol,vrste,pr,stab){
   // ── prirast ──
   if(pr){
     const prM3Odsjek=pr.m3ha*o.povrsina;
-    const prDcOdsjek=pr.dc.map(d=>d*o.povrsina);
+    const prDcMult=pr.dc.map(d=>d*mult);
+    const prSorted=o.ukupno_m3ha>0?[...vrste].sort((a,b)=>b.m3ha-a.m3ha):[];
+    const prShare=v=>v.m3ha/o.ukupno_m3ha;
+    const prCet=prSorted.filter(v=>v.grupa==='Četinari');
+    const prLis=prSorted.filter(v=>v.grupa!=='Četinari');
+    const prHasGroups=prCet.length>0&&prLis.length>0;
+    const prCell=d=>`<td style="color:${d>0?'var(--accent)':'var(--text-muted)'}">${d>0?d.toFixed(2):'·'}</td>`;
+    function prVrstaRow(v){
+      const s=prShare(v);
+      return `<tr>
+        <td style="font-weight:600;font-size:0.73rem">${v.naziv}</td>
+        <td style="font-size:0.68rem">${v.grupa==='Četinari'?'Č':'L'}</td>
+        <td>${v.omjer>0?v.omjer.toFixed(0):'—'}</td>
+        <td>${v.bonitet||'—'}</td>
+        ${pr.dc.map(d=>prCell(d*s*mult)).join('')}
+        <td style="font-weight:700;color:var(--accent)">${pr.m3ha*s*mult>0?(pr.m3ha*s*mult).toFixed(2):'—'}</td>
+      </tr>`;
+    }
+    function prGrupaRow(arr,label){
+      if(!prHasGroups||arr.length===0)return'';
+      const sh=arr.reduce((t,v)=>t+prShare(v),0);
+      return `<tr class="izv-total" style="background:rgba(255,255,255,0.04)">
+        <td colspan="4" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em">${label} (${arr.length})</td>
+        ${pr.dc.map(d=>`<td>${d*sh*mult>0?(d*sh*mult).toFixed(2):'·'}</td>`).join('')}
+        <td>${pr.m3ha*sh*mult>0?(pr.m3ha*sh*mult).toFixed(2):'—'}</td>
+      </tr>`;
+    }
     out+=`<div class="izv-section">
-    <div class="izv-section-title">Zapreminski prirast <span style="font-size:0.6rem;font-weight:400;text-transform:none">(GK prosjek za ${o.gazd_klasa})</span></div>
+    <div class="izv-section-title">Zapreminski prirast <span style="font-size:0.6rem;font-weight:400;text-transform:none">(GK prosjek za ${o.gazd_klasa}${prSorted.length?'; raspodijeljen po vrstama srazmjerno učešću u zalihi odsjeka':''})</span></div>
     <div class="izv-meta-row">
       <span class="izv-stat"><b>${pr.m3ha.toFixed(2)}</b> m³/ha/god</span>
       <span class="izv-stat" style="color:var(--accent)"><b>${prM3Odsjek.toFixed(2)}</b> m³/god za ovaj odsjek <span style="color:var(--text-muted);font-weight:400">(&times; ${o.povrsina.toFixed(2)} ha)</span></span>
       <span class="izv-stat"><b>${pr.m3.toFixed(0)}</b> m³/god (GK ukupno)</span>
       <span class="izv-stat">${pr.povr.toFixed(1)} ha · ${pr.n} odsjeka</span>
       ${pr.err>0?`<span class="izv-stat">Rel. greška: ${pr.err.toFixed(1)}%</span>`:''}
+      ${!prSorted.length?`<span class="izv-stat" style="color:var(--text-muted);font-style:italic">Odsjek nema izmjerenu zalihu po vrstama — prikazan samo GK prosjek</span>`:''}
     </div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
     <table class="izv-tbl">
-      <thead><tr><th style="min-width:120px">Zapreminski prirast</th>${IZV_DC.map(d=>`<th>${d}</th>`).join('')}<th>Ukupno</th></tr></thead>
+      <thead><tr>
+        <th style="min-width:120px">Vrsta</th>
+        <th>Gr.</th><th style="min-width:32px">%</th><th>Bon.</th>
+        ${IZV_DC.map(d=>`<th>${d}</th>`).join('')}
+        <th style="min-width:60px">${povrsina?'m³/god':'m³/ha/god'}</th>
+      </tr></thead>
       <tbody>
-      <tr>
-        <td style="font-weight:700">${povrsina?`m³/god (${o.povrsina.toFixed(2)} ha)`:'m³/ha/god'}</td>
-        ${(povrsina?prDcOdsjek:pr.dc).map(d=>`<td style="color:${d>0?'var(--accent)':'var(--text-muted)'}">${d>0?d.toFixed(2):'·'}</td>`).join('')}
-        <td style="font-weight:700;color:var(--accent)">${(povrsina?prM3Odsjek:pr.m3ha).toFixed(2)}</td>
+      ${prCet.map(prVrstaRow).join('')+prGrupaRow(prCet,'Četinari')+prLis.map(prVrstaRow).join('')+prGrupaRow(prLis,'Lišćari')}
+      <tr class="izv-total">
+        <td colspan="4">UKUPNO${povrsina?` (${o.povrsina.toFixed(2)} ha)`:''}</td>
+        ${prDcMult.map(prCell).join('')}
+        <td style="color:var(--accent)">${(povrsina?prM3Odsjek:pr.m3ha).toFixed(2)}</td>
       </tr>
       </tbody>
     </table>
