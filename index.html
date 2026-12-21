@@ -2142,6 +2142,14 @@ function buildExpand(key,o){
   const tdS='padding:5px 8px;font-size:0.76rem;border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;';
   const tdLS=tdS+'text-align:left;font-weight:700;';
   const hasPr=!!pr;
+  // stvarni prirast po vrstama (elaborat); vrsta u više redova (bonitet) dijeli prirast srazmjerno zalihi
+  const prVr=hasPr?izvPrirastVrste(o.gj_br,o.gazd_klasa):[];
+  const prVrBy=Object.fromEntries(prVr.map(v=>[v.naziv,v]));
+  const realPr=prVr.length>0;
+  const rowShareOf=v=>{
+    const same=sorted.filter(x=>x.naziv===v.naziv),tot=same.reduce((t,x)=>t+x.m3ha,0);
+    return tot>0?v.m3ha/tot:1/same.length;
+  };
   const DC_L2=['0–5','6–10','11–20','21–30','31–50','51–80','&gt;80'];
 
   const cet=sorted.filter(v=>v.grupa==='Četinari');
@@ -2153,7 +2161,8 @@ function buildExpand(key,o){
       `<td style="${tdS}color:${d>0?m3c(d):'var(--text-muted)'};font-weight:${d>0?600:400}">${d>0?d.toFixed(2):'·'}</td>`
     ).join('');
     let spPrM3ha=0;
-    if(pr){ pr.dc.forEach((prV,j)=>{ const totJ=o.dc[j]||0; if(totJ>0) spPrM3ha+=prV*(v.dc[j]/totJ); }); }
+    if(realPr){ const iv=prVrBy[v.naziv]; spPrM3ha=iv?iv.m3ha*rowShareOf(v):0; }
+    else if(pr){ pr.dc.forEach((prV,j)=>{ const totJ=o.dc[j]||0; if(totJ>0) spPrM3ha+=prV*(v.dc[j]/totJ); }); }
     const prCell=hasPr?`<td style="${tdS}color:${spPrM3ha>0?'var(--accent)':'var(--text-muted)'};font-weight:${spPrM3ha>0?700:400}">${spPrM3ha>0?spPrM3ha.toFixed(2):'—'}</td>`:'';
     return `<tr>
       <td style="${tdLS}color:${col}">${v.naziv}</td>
@@ -2170,7 +2179,8 @@ function buildExpand(key,o){
     const gM3ha=arr.reduce((s,v)=>s+v.m3ha,0);
     const gDcCells=gDc.map(d=>`<td style="${tdS}background:rgba(255,255,255,0.05);font-weight:700;color:${d>0?m3c(d):'var(--text-muted)'}">${d>0?d.toFixed(2):'·'}</td>`).join('');
     let gPr=0;
-    if(pr){ pr.dc.forEach((prV,j)=>{ const totJ=o.dc[j]||0; if(totJ>0) gPr+=prV*(gDc[j]/totJ); }); }
+    if(realPr){ arr.forEach(v=>{ const iv=prVrBy[v.naziv]; if(iv) gPr+=iv.m3ha*rowShareOf(v); }); }
+    else if(pr){ pr.dc.forEach((prV,j)=>{ const totJ=o.dc[j]||0; if(totJ>0) gPr+=prV*(gDc[j]/totJ); }); }
     const gPrCell=hasPr?`<td style="${tdS}background:rgba(255,255,255,0.05);font-weight:700;color:${gPr>0?'var(--accent)':'var(--text-muted)'}">${gPr>0?gPr.toFixed(2):'—'}</td>`:'';
     return `<tr>
       <td style="${tdLS}background:rgba(255,255,255,0.05);color:${col};font-size:0.64rem;text-transform:uppercase;letter-spacing:0.07em" colspan="2">${label} (${arr.length})</td>
@@ -2203,7 +2213,7 @@ function buildExpand(key,o){
   const vrsteBox=sorted.length===0
     ?`<div class="exp-vrste"><div class="exp-vrste-title">Vrste drveta</div><div style="color:var(--text-muted);font-size:0.75rem;font-style:italic;padding:6px 0">Nema podataka o vrstama.</div></div>`
     :`<div class="exp-vrste" style="overflow-x:auto;min-width:0;flex:3;">
-      <div class="exp-vrste-title">Zaliha po vrstama drveta (${sorted.length})${hasPr?'&nbsp;·&nbsp;<span style="font-size:0.6rem;color:var(--accent);font-weight:400">▲ prirast proporcionalno po DC</span>':''}</div>
+      <div class="exp-vrste-title">Zaliha po vrstama drveta (${sorted.length})${hasPr?`&nbsp;·&nbsp;<span style="font-size:0.6rem;color:var(--accent);font-weight:400">${realPr?'▲ prirast po vrstama iz elaborata':'▲ prirast proporcionalno po DC'}</span>`:''}</div>
       <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
         <table style="border-collapse:collapse;font-family:var(--mono);width:100%">
           <thead><tr>
@@ -2218,7 +2228,46 @@ function buildExpand(key,o){
         </table>
       </div>
     </div>`;
-  return `<div class="expand-panel">${infoBox}${dcBox}${prDcBox}${vrsteBox}</div>`;
+  let prVrsteBox='';
+  if(hasPr){
+    if(!realPr){
+      prVrsteBox=`<div class="exp-vrste" style="flex:1 1 100%;min-width:0"><div class="exp-vrste-title" style="color:var(--accent)">Zapreminski prirast po vrstama drveta</div><div style="color:var(--text-muted);font-size:0.75rem;font-style:italic;padding:6px 0">Elaborat ne daje prirast po vrstama za GK ${o.gazd_klasa} — vidi ukupni prirast iznad.</div></div>`;
+    }else{
+      const pcet=prVr.filter(v=>v.grupa==='Četinari'),plis=prVr.filter(v=>v.grupa!=='Četinari');
+      const pHasG=pcet.length>0&&plis.length>0;
+      const thP=thS.replace('#1a3d6a','#2c5f2e'),thPL=thP+'text-align:left;';
+      const cell=d=>`<td style="${tdS}color:${d>0?'var(--accent)':'var(--text-muted)'};font-weight:${d>0?600:400}">${d>0?d.toFixed(2):'·'}</td>`;
+      const pRow=v=>`<tr><td style="${tdLS}color:${v.grupa==='Četinari'?'var(--četinari)':'var(--lišćari)'}">${v.naziv}</td>
+        ${v.dc.map(cell).join('')}
+        <td style="${tdS}color:var(--accent);font-weight:700">${v.m3ha.toFixed(2)}</td>
+        <td style="${tdS}color:var(--text-dim)">${(v.m3ha*o.povrsina).toFixed(1)}</td></tr>`;
+      const subBg='background:#f4f8f4;font-weight:700;';
+      const pGrp=(arr,label)=>{
+        if(!pHasG||!arr.length)return'';
+        const dcs=DC_LABELS.map((_,i)=>arr.reduce((t,v)=>t+v.dc[i],0)),t=arr.reduce((a,v)=>a+v.m3ha,0);
+        return `<tr><td style="${tdLS}${subBg}font-size:0.64rem;text-transform:uppercase;letter-spacing:0.07em">${label} (${arr.length})</td>
+          ${dcs.map(d=>`<td style="${tdS}${subBg}color:${d>0?'var(--accent)':'var(--text-muted)'}">${d>0?d.toFixed(2):'·'}</td>`).join('')}
+          <td style="${tdS}${subBg}color:var(--accent)">${t.toFixed(2)}</td><td style="${tdS}${subBg}">${(t*o.povrsina).toFixed(1)}</td></tr>`;
+      };
+      const totBg='background:#e8f0e8;font-weight:800;';
+      const totRowP=`<tr><td style="${tdLS}${totBg}font-size:0.68rem">UKUPNO GK ${o.gazd_klasa}</td>
+        ${pr.dc.map(d=>`<td style="${tdS}${totBg}color:${d>0?'var(--accent)':'var(--text-muted)'}">${d>0?d.toFixed(2):'·'}</td>`).join('')}
+        <td style="${tdS}${totBg}color:var(--accent)">${pr.m3ha.toFixed(2)}</td><td style="${tdS}${totBg}">${prM3est.toFixed(1)}</td></tr>`;
+      prVrsteBox=`<div class="exp-vrste" style="overflow-x:auto;min-width:0;flex:1 1 100%;">
+        <div class="exp-vrste-title" style="color:var(--accent)">Zapreminski prirast po vrstama drveta (${prVr.length}) <span style="font-size:0.6rem;font-weight:400;text-transform:none;color:var(--text-muted)">· prosjek GK ${o.gazd_klasa}, m³/ha/god; zadnja kolona = × ${o.povrsina.toFixed(2)} ha</span></div>
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+        <table style="border-collapse:collapse;font-family:var(--mono);width:100%">
+          <thead><tr>
+            <th style="${thPL}min-width:140px">Vrsta drveta</th>
+            ${DC_L2.map(l=>`<th style="${thP}width:54px">${l}</th>`).join('')}
+            <th style="${thP}width:68px;background:#1a3d1c">Prirast<br>m³/ha</th>
+            <th style="${thP}width:68px;background:#1a3d1c">m³/god<br>odsjek</th>
+          </tr></thead>
+          <tbody>${pcet.map(pRow).join('')+pGrp(pcet,'Četinari')+plis.map(pRow).join('')+pGrp(plis,'Lišćari')+totRowP}</tbody>
+        </table></div></div>`;
+    }
+  }
+  return `<div class="expand-panel">${infoBox}${dcBox}${prDcBox}${vrsteBox}${prVrsteBox}</div>`;
 }
 function clearSearch(){
   ['s-gj','s-odjel','s-odsjek','s-ha-min','s-ha-max','s-tip','s-vrsta','s-m3-min','s-m3-max'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
@@ -3274,7 +3323,7 @@ function renderPrirastGK(){
       <td class="num" style="color:${m3ha>0?'var(--accent)':'var(--text-muted)'};font-weight:${m3ha>0?700:400}">${m3ha>0?m3ha.toFixed(2):'—'}</td>
       <td class="num dim">${r.povr.toFixed(1)}</td>
       <td class="num dim">${r.n}</td>
-      <td class="num dim">${r.vrste.filter(v=>v.m3ha>0).length}</td>`;
+      <td class="num dim">${pgkVrste(r).filter(v=>v.m3ha>0).length}</td>`;
     tr.addEventListener('click',()=>pgkToggleExpand(key,tr,r));
     tbody.appendChild(tr);
 
@@ -3315,8 +3364,12 @@ function pgkToggleExpand(key,tr,r){
   }
 }
 
+function pgkVrste(r){
+  const list=izvPrirastVrste(r.gj_br,r.gk);
+  return list.length?list:[...r.vrste].filter(v=>v.m3ha>0||v.dc.some(d=>d>0)).sort((a,b)=>b.m3ha-a.m3ha);
+}
 function buildExpandGK(r){
-  const sorted=[...r.vrste].filter(v=>v.m3ha>0||v.dc.some(d=>d>0)).sort((a,b)=>b.m3ha-a.m3ha);
+  const sorted=pgkVrste(r);
   if(!sorted.length) return '<div style="padding:12px 16px;color:var(--text-muted);font-size:0.78rem;">Nema podataka po vrstama.</div>';
 
   const DC_L=['0–5','6–10','11–20','21–30','31–50','51–80','&gt;80'];
