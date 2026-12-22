@@ -3837,14 +3837,14 @@ function dashComputeStats(){
       Object.values(PRIRAST[s.gj_br]).forEach(g=>{ pr+=(g.m3||0); });
     }
     s.prirast_m3=pr;
-    s.m3ha=s.ha>0?s.m3/s.ha:0;
+    s.m3ha=(s.ha-s.bezHa)>0?s.m3/(s.ha-s.bezHa):0;   // prosjek samo na površini sa zalihom
   });
   const list=GJ_ORDER.filter(g=>byGj[g]).map(g=>byGj[g]);
   // ostale GJ koje nisu u redoslijedu (sigurnosno)
   Object.keys(byGj).forEach(g=>{ if(!GJ_ORDER.includes(g)) list.push(byGj[g]); });
   const tot={odsjeci:0,ha:0,m3:0,cet_m3:0,lis_m3:0,prirast_m3:0,withZaliha:0,bez:0,bezHa:0};
   list.forEach(s=>{['odsjeci','ha','m3','cet_m3','lis_m3','prirast_m3','withZaliha','bez','bezHa'].forEach(k=>tot[k]+=s[k]);});
-  tot.m3ha=tot.ha>0?tot.m3/tot.ha:0;
+  tot.m3ha=(tot.ha-tot.bezHa)>0?tot.m3/(tot.ha-tot.bezHa):0;
   return {list,tot};
 }
 
@@ -3903,7 +3903,7 @@ function renderPregled(){
   // ── KPI kartice ──
   let kpis=`<div class="dash-kpis">
     <div class="kpi-card"><div class="kpi-val">${fmt0(tot.m3/1000)}<span class="kpi-unit">hilj. m³</span></div><div class="kpi-lbl">Ukupna drvna zaliha</div><div class="kpi-sub">${fmt0(tot.m3)} m³</div></div>
-    <div class="kpi-card blue"><div class="kpi-val">${fmt1(tot.m3ha)}<span class="kpi-unit">m³/ha</span></div><div class="kpi-lbl">Prosječna zaliha</div><div class="kpi-sub">ponderisano po površini</div></div>
+    <div class="kpi-card blue"><div class="kpi-val">${fmt1(tot.m3ha)}<span class="kpi-unit">m³/ha</span></div><div class="kpi-lbl">Prosječna zaliha</div><div class="kpi-sub">po površini sa zalihom (${fmt0(tot.ha-tot.bezHa)} ha)</div></div>
     <div class="kpi-card alt"><div class="kpi-val">${fmt0(tot.prirast_m3)}<span class="kpi-unit">m³/god</span></div><div class="kpi-lbl">Ukupni zapreminski prirast</div><div class="kpi-sub">zbroj po gazdinskim klasama</div></div>
     <div class="kpi-card gray"><div class="kpi-val">${fmt0(tot.ha)}<span class="kpi-unit">ha</span></div><div class="kpi-lbl">Ukupna površina</div><div class="kpi-sub">${list.length} GJ · ${fmt0(tot.odsjeci)} odsjeka · od toga ${fmt0(tot.bezHa)} ha bez zalihe</div></div>
   </div>`;
